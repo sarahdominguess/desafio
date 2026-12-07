@@ -57,6 +57,33 @@ Abra <http://localhost:8000> no navegador. Para usar outra porta: `python app/se
   trabalho (T) e folga (F). Folga fixa (FX), férias (FÉR), afastamento (AF) e dias antes da admissão ou depois do desligamento (—)
   ficam bloqueados. A última linha mostra quantas pessoas trabalham no dia e o mínimo da loja.
   **Salvar escala** grava em `saida/escala.json`, no formato do `CONTRATO.md`.
+- **Pontos de atenção:** abaixo dos botões da grade, a lista do que a escala em edição quebra, atualizada a cada
+  clique. Na grade, a célula com problema fica com borda vermelha e o total do dia fica vermelho quando está abaixo
+  da cobertura mínima. Salvar com pontos de atenção pede confirmação.
+
+### Pontos de atenção pela linha de comando
+
+```text
+verificar.cmd saida\escala.json
+```
+
+Imprime só o JSON do `CONTRATO.md` (`[]` quando não há problema). Para a loja do sistema (L004) usa o cadastro, com
+regime, folgas fixas e afastamentos; para outra loja, usa a planilha de `dados/`.
+
+| `tipo` | Quando aparece |
+| --- | --- |
+| `folgas_semana` | Semana inteira disponível com dias de trabalho diferentes do regime (5 no 5x2, 4 no 4x3) |
+| `dias_seguidos` | O 6º dia seguido de trabalho, inclusive na virada da semana (um item por sequência) |
+| `domingo_no_mes` | Trabalha todos os domingos do período |
+| `cobertura_minima` | Dia com menos gente do que o mínimo da loja |
+| `indisponivel` | Escalado em férias, afastamento, antes da admissão ou depois do desligamento |
+| `folga_fixa` | Escalado no dia da folga fixa |
+| `sem_acompanhamento` | Quem precisa de alguém experiente (o Lucas) trabalha sem ninguém experiente no dia |
+| `colaborador_desconhecido` | Código que não está no cadastro |
+| `fora_do_periodo` | Data da escala fora do período |
+
+Como no briefing, um dia indisponível conta como dia sem trabalho nas regras 1 a 3. Quem está escalado num dia em
+que não pode trabalhar também não conta para a cobertura mínima.
 
 Na primeira execução, o cadastro é importado de `dados/colaboradores.csv` para `cadastro/colaboradores.json`,
 já com as datas normalizadas, sem o Kaique duplicado e com as folgas fixas pedidas (Kaique segunda, Tatiane terça,
@@ -69,4 +96,6 @@ python -m unittest discover tests
 ```
 
 Testam a leitura da planilha, a disponibilidade de cada pessoa e o cadastro, e conferem `saida/escala.json` contra
-as regras 1 a 5 do briefing, as folgas fixas e o Lucas nunca sozinho.
+as regras 1 a 5 do briefing, as folgas fixas e o Lucas nunca sozinho. `tests/test_verificar.py` testa cada tipo de
+ponto de atenção com escalas montadas para quebrar uma regra só, os casos de borda (virada da semana, dia
+indisponível no meio de uma sequência, 4x3, semana incompleta) e o `verificar.cmd` de ponta a ponta.
