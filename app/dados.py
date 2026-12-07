@@ -62,30 +62,30 @@ def periodo():
     return dias
 
 
-def cobertura_minima():
+def cobertura_minima(loja=LOJA):
     for linha in _ler_csv("cobertura_minima.csv"):
-        if linha["loja_id"] == LOJA:
+        if linha["loja_id"] == loja:
             return {d: int(linha[d]) for d in DIAS_SEMANA}
     return {d: 0 for d in DIAS_SEMANA}
 
 
-def ferias():
+def ferias(loja=LOJA):
     """{colaborador_id: [(inicio, fim), ...]} da loja."""
     resultado = {}
     for linha in _ler_csv("ferias.csv"):
-        if linha["loja_id"] != LOJA:
+        if linha["loja_id"] != loja:
             continue
         intervalo = (ler_data(linha["inicio"]), ler_data(linha["fim"]))
         resultado.setdefault(linha["colaborador_id"], []).append(intervalo)
     return resultado
 
 
-def importar_csv():
+def importar_csv(loja=LOJA):
     """Lê colaboradores.csv, normaliza e remove duplicados (fica a primeira ocorrência)."""
     colaboradores, vistos = [], set()
     for linha in _ler_csv("colaboradores.csv"):
         cid = linha["colaborador_id"].strip()
-        if linha["loja_id"] != LOJA or cid in vistos:
+        if linha["loja_id"] != loja or cid in vistos:
             continue
         vistos.add(cid)
         desligamento = ler_data(linha["data_desligamento"])
@@ -95,8 +95,8 @@ def importar_csv():
             "cargo": normalizar_cargo(linha["cargo"]),
             "admissao": ler_data(linha["data_admissao"]).isoformat(),
             "desligamento": desligamento.isoformat() if desligamento else None,
-            "folga_fixa": FOLGAS_FIXAS_INICIAIS.get(cid),
-            "acompanhamento": cid in ACOMPANHAMENTO_INICIAL,
+            "folga_fixa": FOLGAS_FIXAS_INICIAIS.get(cid) if loja == LOJA else None,
+            "acompanhamento": loja == LOJA and cid in ACOMPANHAMENTO_INICIAL,
             "anotacao": linha["anotacao_do_gerente"].strip(),
             "regime": "5x2",
             "afastamentos": [],
