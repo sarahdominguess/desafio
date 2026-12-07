@@ -18,6 +18,8 @@ LOJA = "L004"
 INICIO = dt.date(2027, 3, 1)
 FIM = dt.date(2027, 3, 28)
 DIAS_SEMANA = ["seg", "ter", "qua", "qui", "sex", "sab", "dom"]
+# Regime de trabalho: quantos dias a pessoa trabalha numa semana em que está disponível todos os dias.
+REGIMES = {"5x2": 5, "4x3": 4}
 
 # Folgas fixas pedidas pelos colaboradores (pedido do lojista ao montar o sistema).
 FOLGAS_FIXAS_INICIAIS = {
@@ -96,6 +98,8 @@ def importar_csv():
             "folga_fixa": FOLGAS_FIXAS_INICIAIS.get(cid),
             "acompanhamento": cid in ACOMPANHAMENTO_INICIAL,
             "anotacao": linha["anotacao_do_gerente"].strip(),
+            "regime": "5x2",
+            "afastamentos": [],
         })
     return colaboradores
 
@@ -105,7 +109,25 @@ def importar_csv():
 def listar_colaboradores():
     if not CADASTRO.exists():
         salvar_colaboradores(importar_csv())
-    return json.loads(CADASTRO.read_text(encoding="utf-8"))
+    colaboradores = json.loads(CADASTRO.read_text(encoding="utf-8"))
+    for c in colaboradores:  # cadastros gravados antes destes campos existirem
+        c.setdefault("regime", "5x2")
+        c.setdefault("afastamentos", [])
+    return colaboradores
+
+
+def validar_afastamentos(lista):
+    """Atestado, licença etc.: períodos em que a pessoa não pode trabalhar, como as férias."""
+    resultado = []
+    for item in lista or []:
+        inicio, fim = ler_data(item.get("inicio")), ler_data(item.get("fim") or item.get("inicio"))
+        if not inicio:
+            raise ValueError("Afastamento sem data de início.")
+        if fim < inicio:
+            raise ValueError("O fim do afastamento não pode ser antes do início.")
+        motivo = (item.get("motivo") or "").strip() or "afastamento"
+        resultado.append({"inicio": inicio.isoformat(), "fim": fim.isoformat(), "motivo": motivo})
+    return sorted(resultado, key=lambda a: a["inicio"])
 
 
 def salvar_colaboradores(colaboradores):
@@ -129,6 +151,9 @@ def validar_colaborador(dados):
     folga = dados.get("folga_fixa") or None
     if folga and folga not in DIAS_SEMANA:
         raise ValueError("Folga fixa inválida.")
+    regime = dados.get("regime") or "5x2"
+    if regime not in REGIMES:
+        raise ValueError("Regime inválido (use 5x2 ou 4x3).")
     return {
         "id": cid,
         "nome": nome,
@@ -138,6 +163,8 @@ def validar_colaborador(dados):
         "folga_fixa": folga,
         "acompanhamento": bool(dados.get("acompanhamento")),
         "anotacao": (dados.get("anotacao") or "").strip(),
+        "regime": regime,
+        "afastamentos": validar_afastamentos(dados.get("afastamentos")),
     }
 
 
@@ -168,7 +195,7 @@ def remover_colaborador(cid):
 def situacao(colaborador, dia, ferias_por_id):
     """Por que a pessoa não pode trabalhar no dia, ou None se pode.
 
-    'antes_admissao', 'desligado', 'ferias' (indisponível) ou 'folga_fixa'.
+    'antes_admissao', 'desligado', 'ferias', 'afastado' (indisponível) ou 'folga_fixa'.
     """
     if dia < dt.date.fromisoformat(colaborador["admissao"]):
         return "antes_admissao"
@@ -177,6 +204,9 @@ def situacao(colaborador, dia, ferias_por_id):
     for inicio, fim in ferias_por_id.get(colaborador["id"], []):
         if inicio <= dia <= fim:
             return "ferias"
+    for afastamento in colaborador.get("afastamentos", []):
+        if afastamento["inicio"] <= dia.isoformat() <= afastamento["fim"]:
+            return "afastado"
     if colaborador["folga_fixa"] == DIAS_SEMANA[dia.weekday()]:
         return "folga_fixa"
     return None
@@ -186,6 +216,7 @@ MOTIVOS = {
     "antes_admissao": "ainda não foi admitido(a)",
     "desligado": "já foi desligado(a)",
     "ferias": "está de férias",
+    "afastado": "está afastado(a)",
     "folga_fixa": "é a folga fixa",
 }
 

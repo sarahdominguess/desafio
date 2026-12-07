@@ -85,6 +85,31 @@ class TestSituacao(ComArquivosTemporarios):
         self.assertIsNone(self.sit("C0037", D(2027, 3, 3)))
 
 
+class TestRegimeEAfastamento(ComArquivosTemporarios):
+    def test_afastamento_bloqueia_os_dias_inclusive(self):
+        dados.gravar_colaborador({**self.pessoa("C0032"),
+                                  "afastamentos": [{"inicio": "10/03/2027", "fim": "2027-03-12", "motivo": "atestado"}]})
+        sabrina, ferias = self.pessoa("C0032"), dados.ferias()
+        self.assertIsNone(dados.situacao(sabrina, D(2027, 3, 9), ferias))
+        for dia in (10, 11, 12):
+            self.assertEqual(dados.situacao(sabrina, D(2027, 3, dia), ferias), "afastado")
+        self.assertIsNone(dados.situacao(sabrina, D(2027, 3, 13), ferias))
+        with self.assertRaises(ValueError):
+            dados.validar_escala({"2027-03-11": ["C0032"]})
+
+    def test_afastamento_invalido(self):
+        with self.assertRaises(ValueError):
+            dados.gravar_colaborador({"id": "C1", "nome": "X", "admissao": "2027-03-01",
+                                      "afastamentos": [{"inicio": "2027-03-12", "fim": "2027-03-10"}]})
+
+    def test_regime(self):
+        self.assertEqual(self.pessoa("C0032")["regime"], "5x2")  # padrão de quem veio da planilha
+        novo = dados.gravar_colaborador({"id": "C0050", "nome": "Meio período", "admissao": "2027-03-22", "regime": "4x3"})
+        self.assertEqual(dados.REGIMES[novo["regime"]], 4)
+        with self.assertRaises(ValueError):
+            dados.gravar_colaborador({"id": "C0051", "nome": "X", "admissao": "2027-03-22", "regime": "6x1"})
+
+
 class TestCadastro(ComArquivosTemporarios):
     def test_cadastra_e_edita(self):
         dados.gravar_colaborador({"id": "c0040", "nome": "Nova", "admissao": "01/03/2027"})
@@ -149,13 +174,14 @@ class TestEscalaEntregue(unittest.TestCase):
     def test_passa_na_validacao_do_sistema(self):
         dados.validar_escala(self.escala["trabalham"])
 
-    def test_regra1_cinco_dias_por_semana(self):
+    def test_regra1_dias_por_semana_do_regime(self):
         for c in self.pessoas:
             for i in range(0, 28, 7):
                 semana = self.dias[i:i + 7]
                 if all(self.disponivel(c, d) for d in semana):
                     with self.subTest(c=c["nome"], semana=i // 7 + 1):
-                        self.assertEqual(sum(self.trabalha(c["id"], d) for d in semana), 5)
+                        esperado = dados.REGIMES[c["regime"]]
+                        self.assertEqual(sum(self.trabalha(c["id"], d) for d in semana), esperado)
 
     def test_regra2_no_maximo_cinco_seguidos(self):
         for c in self.pessoas:

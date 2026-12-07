@@ -8,7 +8,7 @@
   :root {
     --fundo: #f6f5f2; --cartao: #fff; --texto: #1f1d1a; --suave: #6b665e; --borda: #e2ded6;
     --primaria: #7a3e6b; --trabalha: #7a3e6b; --trabalha-txt: #fff; --folga: #fff;
-    --fixa: #f3e7c4; --indisp: #ebe8e2; --ferias: #d9ecf2; --erro: #b3261e;
+    --fixa: #f3e7c4; --indisp: #ebe8e2; --ferias: #d9ecf2; --afastado: #f6d9d5; --erro: #b3261e;
   }
   * { box-sizing: border-box; }
   body { margin: 0; font: 14px/1.45 system-ui, "Segoe UI", sans-serif; background: var(--fundo); color: var(--texto); }
@@ -37,7 +37,7 @@
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--borda); vertical-align: top; }
   th { font-size: 12px; color: var(--suave); font-weight: 600; }
   .tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 10px; background: var(--fixa); margin: 2px 2px 0 0; }
-  .tag.azul { background: var(--ferias); } .tag.cinza { background: var(--indisp); }
+  .tag.azul { background: var(--ferias); } .tag.vermelha { background: var(--afastado); } .tag.roxa { background: #eadcf0; } .tag.cinza { background: var(--indisp); }
   .semanas { display: flex; gap: 6px; flex-wrap: wrap; }
   .semanas span { font-size: 12px; background: var(--fundo); border-radius: 4px; padding: 1px 6px; }
   .nota { font-size: 12px; color: var(--suave); }
@@ -53,11 +53,14 @@
   .celula:disabled { cursor: not-allowed; }
   .celula.folga_fixa { background: var(--fixa); color: #7a5b00; }
   .celula.ferias { background: var(--ferias); color: #245d70; }
+  .celula.afastado { background: var(--afastado); color: #8c2f24; }
   .celula.antes_admissao, .celula.desligado { background: var(--indisp); color: #9b958a; }
   .grade tfoot td { padding: 6px 2px; font-size: 12px; }
   .barra { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
   .legenda { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--suave); }
   .legenda i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -3px; margin-right: 4px; border: 1px solid var(--borda); }
+  .afast-lista { display: flex; flex-wrap: wrap; gap: 6px; grid-column: 1 / -1; font-size: 12px; }
+  .afast-lista span { background: var(--afastado); border-radius: 10px; padding: 2px 4px 2px 8px; }
   .pendente { color: #8a5a00; font-size: 13px; }
 </style>
 </head>
@@ -90,8 +93,16 @@
             <option value="dom">Domingo</option>
           </select>
         </label>
+        <label>Regime
+          <select name="regime"><option value="5x2">5x2 (5 dias por semana)</option><option value="4x3">4x3 (4 dias por semana)</option></select>
+        </label>
         <label class="check"><input name="acompanhamento" type="checkbox"> Não pode ficar sem alguém experiente</label>
         <label class="larga">Anotação do gerente <input name="anotacao"></label>
+        <label>Afastamento de <input id="af-inicio" type="date"></label>
+        <label>até <input id="af-fim" type="date"></label>
+        <label>Motivo <input id="af-motivo" placeholder="atestado médico"></label>
+        <div><button class="acao secundaria" type="button" id="af-adicionar">Adicionar afastamento</button></div>
+        <div class="afast-lista" id="af-lista"></div>
         <div><button class="acao" type="submit">Salvar</button>
           <button class="acao secundaria" type="button" id="cancelar" hidden>Cancelar</button></div>
       </form>
@@ -121,6 +132,7 @@
         <span><i style="background:var(--folga)"></i>Folga</span>
         <span><i style="background:var(--fixa)"></i>Folga fixa</span>
         <span><i style="background:var(--ferias)"></i>Férias</span>
+        <span><i style="background:var(--afastado)"></i>Afastamento (atestado etc.)</span>
         <span><i style="background:var(--indisp)"></i>Antes da admissão / após desligamento</span>
       </div>
       <div id="msg-grade" class="msg"></div>
@@ -132,7 +144,9 @@
 <script>
 const DIAS = ["seg", "ter", "qua", "qui", "sex", "sab", "dom"];
 const NOMES_DIA = { seg: "Segunda", ter: "Terça", qua: "Quarta", qui: "Quinta", sex: "Sexta", sab: "Sábado", dom: "Domingo" };
-const ROTULO = { folga_fixa: "FX", ferias: "FÉR", antes_admissao: "—", desligado: "—" };
+const ROTULO = { folga_fixa: "FX", ferias: "FÉR", afastado: "AF", antes_admissao: "—", desligado: "—" };
+const INDISPONIVEL = ["antes_admissao", "desligado", "ferias", "afastado"];
+let afastamentos = [];   // afastamentos do colaborador no formulário
 let ctx = null;          // dados vindos do servidor
 let trabalham = {};      // escala em edição: { data: Set(ids) }
 let alterada = false;
@@ -182,13 +196,15 @@ function desenharLista() {
     const tags = [];
     if (c.folga_fixa) tags.push(`<span class="tag">Folga fixa: ${NOMES_DIA[c.folga_fixa]}</span>`);
     for (const [i, f] of c.ferias) tags.push(`<span class="tag azul">Férias ${br(i)} a ${br(f)}</span>`);
+    if (c.regime !== "5x2") tags.push(`<span class="tag roxa">Regime ${esc(c.regime)}</span>`);
+    for (const a of c.afastamentos) tags.push(`<span class="tag vermelha">${esc(a.motivo)}: ${br(a.inicio)} a ${br(a.fim)}</span>`);
     if (c.acompanhamento) tags.push(`<span class="tag cinza">Precisa de alguém experiente</span>`);
     const porSemana = semanas().map((s, i) => {
       const n = s.filter((d) => trabalham[d].has(c.id)).length;
-      const disp = s.filter((d) => !["antes_admissao", "desligado", "ferias"].includes(c.situacao[d])).length;
+      const disp = s.filter((d) => !INDISPONIVEL.includes(c.situacao[d])).length;
       return `<span title="${disp} dias disponíveis">S${i + 1}: ${n}</span>`;
     }).join("");
-    const folgas = ctx.dias.filter((d) => !trabalham[d].has(c.id) && !["antes_admissao", "desligado", "ferias"].includes(c.situacao[d]))
+    const folgas = ctx.dias.filter((d) => !trabalham[d].has(c.id) && !INDISPONIVEL.includes(c.situacao[d]))
       .map((d) => d.slice(8) + "/03").join(", ");
     return `<tr>
       <td>${esc(c.id)}</td>
@@ -223,22 +239,44 @@ function preencherForm(c) {
   form.admissao.value = c.admissao; form.desligamento.value = c.desligamento || "";
   form.folga_fixa.value = c.folga_fixa || ""; form.acompanhamento.checked = c.acompanhamento;
   form.anotacao.value = c.anotacao || "";
+  form.regime.value = c.regime || "5x2";
+  afastamentos = c.afastamentos.map((a) => ({ ...a }));
+  desenharAfastamentos();
   $("#titulo-form").textContent = "Editar " + c.nome;
   $("#cancelar").hidden = false;
   form.scrollIntoView({ behavior: "smooth" });
 }
 function limparForm() {
   form.reset(); form.id.readOnly = false;
+  afastamentos = []; desenharAfastamentos();
   $("#titulo-form").textContent = "Cadastrar colaborador";
   $("#cancelar").hidden = true;
 }
 $("#cancelar").onclick = limparForm;
+function desenharAfastamentos() {
+  $("#af-lista").innerHTML = afastamentos.map((a, i) =>
+    `<span>${esc(a.motivo)}: ${br(a.inicio)} a ${br(a.fim)} <button class="link perigo" type="button" data-af="${i}">×</button></span>`).join("");
+}
+$("#af-lista").onclick = (e) => {
+  if (e.target.dataset.af === undefined) return;
+  afastamentos.splice(+e.target.dataset.af, 1);
+  desenharAfastamentos();
+};
+$("#af-adicionar").onclick = () => {
+  const inicio = $("#af-inicio").value, fim = $("#af-fim").value || inicio;
+  if (!inicio) return alert("Informe a data de início do afastamento.");
+  if (fim < inicio) return alert("O fim do afastamento não pode ser antes do início.");
+  afastamentos.push({ inicio, fim, motivo: $("#af-motivo").value.trim() || "afastamento" });
+  $("#af-inicio").value = $("#af-fim").value = $("#af-motivo").value = "";
+  desenharAfastamentos();
+};
 form.onsubmit = async (e) => {
   e.preventDefault();
   const msg = $("#msg-form");
   if (alterada && !confirm("A grade tem alterações não salvas que serão descartadas. Continuar?")) return;
   const dadosForm = Object.fromEntries(new FormData(form));
   dadosForm.acompanhamento = form.acompanhamento.checked;
+  dadosForm.afastamentos = afastamentos;
   try {
     const c = await api("POST", "/api/colaboradores", dadosForm);
     msg.className = "msg ok"; msg.textContent = `${c.nome} salvo(a).`;
@@ -259,13 +297,14 @@ function desenharGrade() {
   }
   html += "</tr></thead><tbody>";
   for (const c of ctx.colaboradores) {
-    html += `<tr><td class="nome">${esc(c.nome)}<div class="nota">${esc(c.id)} · ${esc(c.cargo)}</div></td>`;
+    html += `<tr><td class="nome">${esc(c.nome)}<div class="nota">${esc(c.id)} · ${esc(c.cargo)} · ${esc(c.regime)}</div></td>`;
     for (const d of ctx.dias) {
       const ds = diaSemana(d), sit = c.situacao[d], t = trabalham[d].has(c.id);
       const classe = sit ? sit : (t ? "T" : "F");
       const rotulo = sit ? ROTULO[sit] : (t ? "T" : "F");
+      const af = sit === "afastado" ? c.afastamentos.find((a) => a.inicio <= d && d <= a.fim) : null;
       html += `<td class="${ds === "seg" ? "semana" : ""}"><button class="celula ${classe}" data-c="${esc(c.id)}" data-d="${d}"
-        ${sit ? "disabled" : ""} title="${esc(c.nome)} · ${br(d)}">${rotulo}</button></td>`;
+        ${sit ? "disabled" : ""} title="${esc(c.nome)} · ${br(d)}${af ? " · " + esc(af.motivo) : ""}">${rotulo}</button></td>`;
     }
     html += "</tr>";
   }
