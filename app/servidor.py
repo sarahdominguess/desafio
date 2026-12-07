@@ -8,6 +8,7 @@ from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dados  # noqa: E402
+import verificar  # noqa: E402
 
 PAGINA = Path(__file__).resolve().parent / "web" / "index.html"
 
@@ -66,6 +67,13 @@ class Handler(BaseHTTPRequestHandler):
                 dados.salvar_escala(escala)
                 return escala
             self._executar(salvar)
+        elif self.path == "/api/verificar":
+            # Pontos de atenção da escala em edição (ainda não salva), para a grade mostrar na hora.
+            def pontos():
+                escala = dados.escala_vazia()
+                escala["trabalham"] = self._corpo().get("trabalham", {})
+                return verificar.pontos_de_atencao(escala)
+            self._executar(pontos)
         else:
             self._responder(404, {"erro": "não encontrado"})
 

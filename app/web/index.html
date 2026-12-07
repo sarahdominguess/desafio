@@ -62,6 +62,15 @@
   .afast-lista { display: flex; flex-wrap: wrap; gap: 6px; grid-column: 1 / -1; font-size: 12px; }
   .afast-lista span { background: var(--afastado); border-radius: 10px; padding: 2px 4px 2px 8px; }
   .pendente { color: #8a5a00; font-size: 13px; }
+  .celula.alerta { box-shadow: inset 0 0 0 3px var(--erro); }
+  .grade tfoot td.alerta { color: var(--erro); font-weight: 700; background: #fbeceb; }
+  .grade td.nome .alertas { color: var(--erro); font-size: 11px; font-weight: 600; }
+  .pontos h2 { display: flex; gap: 8px; align-items: baseline; }
+  .pontos .contagem { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 10px; background: #fbeceb; color: var(--erro); }
+  .pontos .contagem.zero { background: #e3f1e5; color: #2e6b3a; }
+  .pontos .resumo { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .pontos ul { margin: 0; padding-left: 18px; max-height: 260px; overflow-y: auto; font-size: 13px; }
+  .pontos li { margin: 2px 0; }
 </style>
 </head>
 <body>
@@ -137,6 +146,13 @@
       </div>
       <div id="msg-grade" class="msg"></div>
     </div>
+    <div class="cartao pontos">
+      <h2>Pontos de atenção <span id="pontos-contagem" class="contagem"></span></h2>
+      <div class="resumo" id="pontos-resumo"></div>
+      <ul id="pontos-lista"></ul>
+      <div class="nota">Atualizados a cada alteração na grade, mesmo antes de salvar. Na grade, a borda vermelha marca
+        a célula com problema e a linha de baixo marca o dia abaixo da cobertura mínima.</div>
+    </div>
     <div class="cartao rolagem"><table class="grade" id="tabela-grade"></table></div>
   </section>
 </main>
@@ -150,6 +166,16 @@ let afastamentos = [];   // afastamentos do colaborador no formulário
 let ctx = null;          // dados vindos do servidor
 let trabalham = {};      // escala em edição: { data: Set(ids) }
 let alterada = false;
+let pontos = [];         // pontos de atenção da escala em edição
+let consulta = 0;        // ignora respostas de verificações antigas
+
+const TIPOS = {
+  cobertura_minima: "Abaixo da cobertura mínima", dias_seguidos: "Mais de 5 dias seguidos",
+  folgas_semana: "Dias de trabalho na semana fora do regime", domingo_no_mes: "Sem domingo de folga",
+  indisponivel: "Escalado sem poder trabalhar", folga_fixa: "Escalado na folga fixa",
+  sem_acompanhamento: "Sem alguém experiente junto", colaborador_desconhecido: "Código não cadastrado",
+  fora_do_periodo: "Data fora do período",
+};
 
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -170,6 +196,34 @@ async function carregar() {
   marcarAlterada(false);
   desenharLista();
   desenharGrade();
+  verificarEscala();
+}
+
+function corpoEscala() {
+  return { trabalham: Object.fromEntries(Object.entries(trabalham).map(([d, s]) => [d, [...s]])) };
+}
+
+async function verificarEscala() {
+  const minha = ++consulta;
+  const resposta = await api("POST", "/api/verificar", corpoEscala());
+  if (minha !== consulta) return;
+  pontos = resposta;
+  desenharPontos();
+  desenharGrade();
+}
+
+function desenharPontos() {
+  const c = $("#pontos-contagem");
+  c.textContent = pontos.length ? `${pontos.length}` : "nenhum";
+  c.className = "contagem" + (pontos.length ? "" : " zero");
+  const porTipo = {};
+  for (const p of pontos) porTipo[p.tipo] = (porTipo[p.tipo] || 0) + 1;
+  $("#pontos-resumo").innerHTML = Object.entries(porTipo)
+    .map(([t, n]) => `<span class="tag vermelha">${esc(TIPOS[t] || t)}: ${n}</span>`).join("");
+  const ordenados = [...pontos].sort((a, b) => (a.data || "").localeCompare(b.data || ""));
+  $("#pontos-lista").innerHTML = ordenados.length
+    ? ordenados.map((p) => `<li>${esc(p.mensagem)}</li>`).join("")
+    : "<li>A escala respeita todas as regras.</li>";
 }
 
 function marcarAlterada(v) {
@@ -296,11 +350,15 @@ function desenharGrade() {
     html += `<th class="${ds === "seg" ? "semana" : ""} ${ds === "dom" ? "dom" : ""}">${ds}<br>${d.slice(8)}</th>`;
   }
   html += "</tr></thead><tbody>";
+  const celulasAlerta = new Set(pontos.filter((p) => p.data && p.colaborador).map((p) => p.colaborador + "|" + p.data));
+  const diasAbaixo = new Set(pontos.filter((p) => p.tipo === "cobertura_minima").map((p) => p.data));
   for (const c of ctx.colaboradores) {
-    html += `<tr><td class="nome">${esc(c.nome)}<div class="nota">${esc(c.id)} · ${esc(c.cargo)} · ${esc(c.regime)}</div></td>`;
+    const n = pontos.filter((p) => p.colaborador === c.id).length;
+    const alertas = n ? `<div class="alertas">${n} ponto(s) de atenção</div>` : "";
+    html += `<tr><td class="nome">${esc(c.nome)}<div class="nota">${esc(c.id)} · ${esc(c.cargo)} · ${esc(c.regime)}</div>${alertas}</td>`;
     for (const d of ctx.dias) {
       const ds = diaSemana(d), sit = c.situacao[d], t = trabalham[d].has(c.id);
-      const classe = sit ? sit : (t ? "T" : "F");
+      const classe = (sit ? sit : (t ? "T" : "F")) + (celulasAlerta.has(c.id + "|" + d) ? " alerta" : "");
       const rotulo = sit ? ROTULO[sit] : (t ? "T" : "F");
       const af = sit === "afastado" ? c.afastamentos.find((a) => a.inicio <= d && d <= a.fim) : null;
       html += `<td class="${ds === "seg" ? "semana" : ""}"><button class="celula ${classe}" data-c="${esc(c.id)}" data-d="${d}"
@@ -311,7 +369,8 @@ function desenharGrade() {
   html += "</tbody><tfoot><tr><td class='nome'>Trabalhando / mínimo</td>";
   for (const d of ctx.dias) {
     const ds = diaSemana(d);
-    html += `<td class="${ds === "seg" ? "semana" : ""}">${trabalham[d].size}/${ctx.cobertura[ds]}</td>`;
+    const classes = (ds === "seg" ? "semana" : "") + (diasAbaixo.has(d) ? " alerta" : "");
+    html += `<td class="${classes}">${trabalham[d].size}/${ctx.cobertura[ds]}</td>`;
   }
   html += "</tr></tfoot>";
   $("#tabela-grade").innerHTML = html;
@@ -325,13 +384,14 @@ $("#tabela-grade").onclick = (e) => {
   marcarAlterada(true);
   desenharGrade();
   desenharLista();
+  verificarEscala();
 };
 
 $("#salvar").onclick = async () => {
   const msg = $("#msg-grade");
-  const corpo = { trabalham: Object.fromEntries(Object.entries(trabalham).map(([d, s]) => [d, [...s]])) };
+  if (pontos.length && !confirm(`A escala tem ${pontos.length} ponto(s) de atenção. Salvar mesmo assim?`)) return;
   try {
-    await api("POST", "/api/escala", corpo);
+    await api("POST", "/api/escala", corpoEscala());
     msg.className = "msg ok"; msg.textContent = "Escala salva em saida/escala.json.";
     await carregar();
   } catch (err) { msg.className = "msg erro"; msg.textContent = err.message; }
