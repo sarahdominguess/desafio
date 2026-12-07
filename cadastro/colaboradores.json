@@ -1,0 +1,112 @@
+[
+  {
+    "id": "C0030",
+    "nome": "Diego Furtado",
+    "cargo": "gerente",
+    "admissao": "2021-03-08",
+    "desligamento": null,
+    "folga_fixa": null,
+    "acompanhamento": false,
+    "anotacao": ""
+  },
+  {
+    "id": "C0031",
+    "nome": "Bianca Rocha",
+    "cargo": "vendedor",
+    "admissao": "2023-08-14",
+    "desligamento": null,
+    "folga_fixa": "sab",
+    "acompanhamento": false,
+    "anotacao": "Pediu para folgar aos sábados, porque não tem com quem deixar o filho."
+  },
+  {
+    "id": "C0032",
+    "nome": "Sabrina Alves",
+    "cargo": "vendedor",
+    "admissao": "2022-02-07",
+    "desligamento": null,
+    "folga_fixa": null,
+    "acompanhamento": false,
+    "anotacao": ""
+  },
+  {
+    "id": "C0033",
+    "nome": "Kaique Ramos",
+    "cargo": "vendedor",
+    "admissao": "2024-06-03",
+    "desligamento": null,
+    "folga_fixa": "seg",
+    "acompanhamento": false,
+    "anotacao": ""
+  },
+  {
+    "id": "C0034",
+    "nome": "Lucas Moreira",
+    "cargo": "vendedor",
+    "admissao": "2026-09-01",
+    "desligamento": null,
+    "folga_fixa": null,
+    "acompanhamento": true,
+    "anotacao": "Entrou há pouco tempo. Prefiro que não fique na loja sem alguém experiente."
+  },
+  {
+    "id": "C0035",
+    "nome": "Marcelo Duarte",
+    "cargo": "vendedor",
+    "admissao": "2019-11-18",
+    "desligamento": null,
+    "folga_fixa": null,
+    "acompanhamento": false,
+    "anotacao": ""
+  },
+  {
+    "id": "C0036",
+    "nome": "Renata Campos",
+    "cargo": "vendedor",
+    "admissao": "2020-07-06",
+    "desligamento": null,
+    "folga_fixa": null,
+    "acompanhamento": false,
+    "anotacao": ""
+  },
+  {
+    "id": "C0037",
+    "nome": "Tatiane Lopes",
+    "cargo": "vendedor",
+    "admissao": "2023-01-09",
+    "desligamento": null,
+    "folga_fixa": "ter",
+    "acompanhamento": false,
+    "anotacao": "Faz faculdade à noite às terças e quintas."
+  },
+  {
+    "id": "C0038",
+    "nome": "Vanessa Brito",
+    "cargo": "vendedor",
+    "admissao": "2024-10-14",
+    "desligamento": "2027-03-19",
+    "folga_fixa": null,
+    "acompanhamento": false,
+    "anotacao": "Pediu demissão."
+  },
+  {
+    "id": "C0039",
+    "nome": "Rafael Teixeira",
+    "cargo": "vendedor",
+    "admissao": "2025-02-10",
+    "desligamento": null,
+    "folga_fixa": null,
+    "acompanhamento": false,
+    "anotacao": ""
+  },
+  {
+    "id": "C1203",
+    "nome": "Paula Nogueira",
+    "cargo": "vendedor",
+    "admissao": "2027-03-17",
+    "desligamento": null,
+    "folga_fixa": null,
+    "acompanhamento": false,
+    "anotacao": "Contratada nova."
+  }
+]

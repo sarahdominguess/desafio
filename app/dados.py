@@ -182,6 +182,14 @@ def situacao(colaborador, dia, ferias_por_id):
     return None
 
 
+MOTIVOS = {
+    "antes_admissao": "ainda não foi admitido(a)",
+    "desligado": "já foi desligado(a)",
+    "ferias": "está de férias",
+    "folga_fixa": "é a folga fixa",
+}
+
+
 # ---------- escala ----------
 
 def escala_vazia():
@@ -216,7 +224,7 @@ def validar_escala(trabalham):
             motivo = situacao(colaboradores[cid], dia, ferias_por_id)
             if motivo:
                 nome = colaboradores[cid]["nome"]
-                erros.append(f"{texto}: {nome} não pode trabalhar ({motivo.replace('_', ' ')}).")
+                erros.append(f"{texto}: {nome} não pode trabalhar ({MOTIVOS[motivo]}).")
                 continue
             if cid not in lista:
                 lista.append(cid)
