@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escala 5x2 · Aurora Shopping Centro</title>
+<style>
+  :root {
+    --fundo: #f6f5f2; --cartao: #fff; --texto: #1f1d1a; --suave: #6b665e; --borda: #e2ded6;
+    --primaria: #7a3e6b; --trabalha: #7a3e6b; --trabalha-txt: #fff; --folga: #fff;
+    --fixa: #f3e7c4; --indisp: #ebe8e2; --ferias: #d9ecf2; --erro: #b3261e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, "Segoe UI", sans-serif; background: var(--fundo); color: var(--texto); }
+  header { background: var(--primaria); color: #fff; padding: 14px 24px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; }
+  header span { opacity: .85; }
+  nav { display: flex; gap: 4px; padding: 0 24px; background: var(--cartao); border-bottom: 1px solid var(--borda); }
+  nav button { border: 0; background: none; padding: 12px 16px; font: inherit; cursor: pointer; color: var(--suave); border-bottom: 3px solid transparent; }
+  nav button.ativa { color: var(--primaria); border-bottom-color: var(--primaria); font-weight: 600; }
+  main { padding: 20px 24px; max-width: 1500px; }
+  section { display: none; } section.ativa { display: block; }
+  .cartao { background: var(--cartao); border: 1px solid var(--borda); border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  h2 { font-size: 15px; margin: 0 0 12px; }
+  form { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 14px; align-items: end; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--suave); }
+  label.check { flex-direction: row; align-items: center; gap: 6px; }
+  input, select { font: inherit; padding: 6px 8px; border: 1px solid var(--borda); border-radius: 6px; background: #fff; color: var(--texto); }
+  .larga { grid-column: span 2; }
+  button.acao { font: inherit; padding: 7px 14px; border-radius: 6px; border: 1px solid var(--primaria); background: var(--primaria); color: #fff; cursor: pointer; }
+  button.secundaria { background: #fff; color: var(--primaria); }
+  button.link { border: 0; background: none; color: var(--primaria); cursor: pointer; padding: 2px 4px; font: inherit; }
+  button.link.perigo { color: var(--erro); }
+  .msg { white-space: pre-line; font-size: 13px; margin-top: 8px; }
+  .msg.erro { color: var(--erro); } .msg.ok { color: #2e6b3a; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--borda); vertical-align: top; }
+  th { font-size: 12px; color: var(--suave); font-weight: 600; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 10px; background: var(--fixa); margin: 2px 2px 0 0; }
+  .tag.azul { background: var(--ferias); } .tag.cinza { background: var(--indisp); }
+  .semanas { display: flex; gap: 6px; flex-wrap: wrap; }
+  .semanas span { font-size: 12px; background: var(--fundo); border-radius: 4px; padding: 1px 6px; }
+  .nota { font-size: 12px; color: var(--suave); }
+  .rolagem { overflow-x: auto; }
+  .grade { border-collapse: separate; border-spacing: 0; width: auto; }
+  .grade th, .grade td { border-bottom: 1px solid var(--borda); padding: 0; text-align: center; }
+  .grade th.nome, .grade td.nome { position: sticky; left: 0; background: var(--cartao); text-align: left; padding: 6px 10px; min-width: 150px; z-index: 1; }
+  .grade thead th { padding: 4px 2px; font-weight: 500; }
+  .grade .semana { border-left: 2px solid var(--borda); }
+  .grade .dom { background: #faf6fb; }
+  .celula { width: 36px; height: 32px; border: 0; font: 600 11px system-ui; cursor: pointer; background: var(--folga); color: var(--suave); }
+  .celula.T { background: var(--trabalha); color: var(--trabalha-txt); }
+  .celula:disabled { cursor: not-allowed; }
+  .celula.folga_fixa { background: var(--fixa); color: #7a5b00; }
+  .celula.ferias { background: var(--ferias); color: #245d70; }
+  .celula.antes_admissao, .celula.desligado { background: var(--indisp); color: #9b958a; }
+  .grade tfoot td { padding: 6px 2px; font-size: 12px; }
+  .barra { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .legenda { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--suave); }
+  .legenda i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -3px; margin-right: 4px; border: 1px solid var(--borda); }
+  .pendente { color: #8a5a00; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Escala 5x2</h1>
+  <span id="loja">Aurora Shopping Centro (L004) · 01/03/2027 a 28/03/2027</span>
+</header>
+<nav>
+  <button class="ativa" data-aba="colaboradores">Colaboradores</button>
+  <button data-aba="grade">Grade da escala</button>
+</nav>
+<main>
+  <section id="colaboradores" class="ativa">
+    <div class="cartao">
+      <h2 id="titulo-form">Cadastrar colaborador</h2>
+      <form id="form">
+        <label>Código <input name="id" required placeholder="C0040"></label>
+        <label class="larga">Nome <input name="nome" required></label>
+        <label>Cargo
+          <select name="cargo"><option value="vendedor">Vendedor(a)</option><option value="gerente">Gerente</option></select>
+        </label>
+        <label>Admissão <input name="admissao" type="date" required></label>
+        <label>Desligamento <input name="desligamento" type="date"></label>
+        <label>Folga fixa
+          <select name="folga_fixa">
+            <option value="">Nenhuma</option>
+            <option value="seg">Segunda</option><option value="ter">Terça</option><option value="qua">Quarta</option>
+            <option value="qui">Quinta</option><option value="sex">Sexta</option><option value="sab">Sábado</option>
+            <option value="dom">Domingo</option>
+          </select>
+        </label>
+        <label class="check"><input name="acompanhamento" type="checkbox"> Não pode ficar sem alguém experiente</label>
+        <label class="larga">Anotação do gerente <input name="anotacao"></label>
+        <div><button class="acao" type="submit">Salvar</button>
+          <button class="acao secundaria" type="button" id="cancelar" hidden>Cancelar</button></div>
+      </form>
+      <div id="msg-form" class="msg"></div>
+    </div>
+    <div class="cartao rolagem">
+      <h2>Colaboradores cadastrados e suas escalas</h2>
+      <table>
+        <thead><tr>
+          <th>Código</th><th>Nome</th><th>Cargo</th><th>Admissão / desligamento</th><th>Restrições</th>
+          <th>Dias de trabalho por semana</th><th>Folgas no período</th><th></th>
+        </tr></thead>
+        <tbody id="lista"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="grade">
+    <div class="cartao">
+      <div class="barra">
+        <button class="acao" id="salvar">Salvar escala</button>
+        <button class="acao secundaria" id="descartar">Descartar alterações</button>
+        <span id="pendente" class="pendente"></span>
+      </div>
+      <div class="legenda">
+        <span><i style="background:var(--trabalha)"></i>Trabalha (clique para alternar)</span>
+        <span><i style="background:var(--folga)"></i>Folga</span>
+        <span><i style="background:var(--fixa)"></i>Folga fixa</span>
+        <span><i style="background:var(--ferias)"></i>Férias</span>
+        <span><i style="background:var(--indisp)"></i>Antes da admissão / após desligamento</span>
+      </div>
+      <div id="msg-grade" class="msg"></div>
+    </div>
+    <div class="cartao rolagem"><table class="grade" id="tabela-grade"></table></div>
+  </section>
+</main>
+
+<script>
+const DIAS = ["seg", "ter", "qua", "qui", "sex", "sab", "dom"];
+const NOMES_DIA = { seg: "Segunda", ter: "Terça", qua: "Quarta", qui: "Quinta", sex: "Sexta", sab: "Sábado", dom: "Domingo" };
+const ROTULO = { folga_fixa: "FX", ferias: "FÉR", antes_admissao: "—", desligado: "—" };
+let ctx = null;          // dados vindos do servidor
+let trabalham = {};      // escala em edição: { data: Set(ids) }
+let alterada = false;
+
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const br = (iso) => iso ? iso.split("-").reverse().join("/") : "";
+const diaSemana = (iso) => DIAS[(new Date(iso + "T12:00").getDay() + 6) % 7];
+
+async function api(metodo, url, corpo) {
+  const r = await fetch(url, { method: metodo, headers: { "Content-Type": "application/json" }, body: corpo && JSON.stringify(corpo) });
+  const json = await r.json();
+  if (!r.ok) throw new Error(json.erro || "Erro");
+  return json;
+}
+
+async function carregar() {
+  ctx = await api("GET", "/api/contexto");
+  trabalham = {};
+  for (const d of ctx.dias) trabalham[d] = new Set(ctx.escala.trabalham[d] || []);
+  marcarAlterada(false);
+  desenharLista();
+  desenharGrade();
+}
+
+function marcarAlterada(v) {
+  alterada = v;
+  $("#pendente").textContent = v ? "Há alterações não salvas." : "";
+}
+
+// ---------- abas ----------
+document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
+  document.querySelectorAll("nav button, section").forEach((e) => e.classList.remove("ativa"));
+  b.classList.add("ativa");
+  $("#" + b.dataset.aba).classList.add("ativa");
+});
+
+// ---------- lista ----------
+function semanas() {
+  const s = [];
+  for (let i = 0; i < ctx.dias.length; i += 7) s.push(ctx.dias.slice(i, i + 7));
+  return s;
+}
+
+function desenharLista() {
+  $("#lista").innerHTML = ctx.colaboradores.map((c) => {
+    const tags = [];
+    if (c.folga_fixa) tags.push(`<span class="tag">Folga fixa: ${NOMES_DIA[c.folga_fixa]}</span>`);
+    for (const [i, f] of c.ferias) tags.push(`<span class="tag azul">Férias ${br(i)} a ${br(f)}</span>`);
+    if (c.acompanhamento) tags.push(`<span class="tag cinza">Precisa de alguém experiente</span>`);
+    const porSemana = semanas().map((s, i) => {
+      const n = s.filter((d) => trabalham[d].has(c.id)).length;
+      const disp = s.filter((d) => !["antes_admissao", "desligado", "ferias"].includes(c.situacao[d])).length;
+      return `<span title="${disp} dias disponíveis">S${i + 1}: ${n}</span>`;
+    }).join("");
+    const folgas = ctx.dias.filter((d) => !trabalham[d].has(c.id) && !["antes_admissao", "desligado", "ferias"].includes(c.situacao[d]))
+      .map((d) => d.slice(8) + "/03").join(", ");
+    return `<tr>
+      <td>${esc(c.id)}</td>
+      <td><strong>${esc(c.nome)}</strong>${c.anotacao ? `<div class="nota">${esc(c.anotacao)}</div>` : ""}</td>
+      <td>${esc(c.cargo)}</td>
+      <td>${br(c.admissao)}${c.desligamento ? `<div class="nota">sai em ${br(c.desligamento)}</div>` : ""}</td>
+      <td>${tags.join(" ")}</td>
+      <td><div class="semanas">${porSemana}</div></td>
+      <td class="nota">${folgas || "—"}</td>
+      <td><button class="link" data-editar="${esc(c.id)}">Editar</button>
+          <button class="link perigo" data-remover="${esc(c.id)}">Remover</button></td>
+    </tr>`;
+  }).join("");
+}
+
+$("#lista").onclick = async (e) => {
+  const editar = e.target.dataset.editar, remover = e.target.dataset.remover;
+  if (editar) preencherForm(ctx.colaboradores.find((c) => c.id === editar));
+  if (remover) {
+    const c = ctx.colaboradores.find((x) => x.id === remover);
+    if (!confirm(`Remover ${c.nome}? Ele(a) também sai da escala salva.`)) return;
+    await api("DELETE", "/api/colaboradores/" + encodeURIComponent(remover));
+    await carregar();
+  }
+};
+
+// ---------- formulário ----------
+const form = $("#form");
+function preencherForm(c) {
+  form.id.value = c.id; form.id.readOnly = true;
+  form.nome.value = c.nome; form.cargo.value = c.cargo;
+  form.admissao.value = c.admissao; form.desligamento.value = c.desligamento || "";
+  form.folga_fixa.value = c.folga_fixa || ""; form.acompanhamento.checked = c.acompanhamento;
+  form.anotacao.value = c.anotacao || "";
+  $("#titulo-form").textContent = "Editar " + c.nome;
+  $("#cancelar").hidden = false;
+  form.scrollIntoView({ behavior: "smooth" });
+}
+function limparForm() {
+  form.reset(); form.id.readOnly = false;
+  $("#titulo-form").textContent = "Cadastrar colaborador";
+  $("#cancelar").hidden = true;
+}
+$("#cancelar").onclick = limparForm;
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  const msg = $("#msg-form");
+  if (alterada && !confirm("A grade tem alterações não salvas que serão descartadas. Continuar?")) return;
+  const dadosForm = Object.fromEntries(new FormData(form));
+  dadosForm.acompanhamento = form.acompanhamento.checked;
+  try {
+    const c = await api("POST", "/api/colaboradores", dadosForm);
+    msg.className = "msg ok"; msg.textContent = `${c.nome} salvo(a).`;
+    limparForm();
+    await carregar();
+  } catch (err) { msg.className = "msg erro"; msg.textContent = err.message; }
+};
+
+// ---------- grade ----------
+function desenharGrade() {
+  const s = semanas();
+  let html = "<thead><tr><th class='nome'></th>";
+  s.forEach((sem, i) => html += `<th colspan="7" class="semana">Semana ${i + 1}</th>`);
+  html += "</tr><tr><th class='nome'>Colaborador</th>";
+  for (const d of ctx.dias) {
+    const ds = diaSemana(d);
+    html += `<th class="${ds === "seg" ? "semana" : ""} ${ds === "dom" ? "dom" : ""}">${ds}<br>${d.slice(8)}</th>`;
+  }
+  html += "</tr></thead><tbody>";
+  for (const c of ctx.colaboradores) {
+    html += `<tr><td class="nome">${esc(c.nome)}<div class="nota">${esc(c.id)} · ${esc(c.cargo)}</div></td>`;
+    for (const d of ctx.dias) {
+      const ds = diaSemana(d), sit = c.situacao[d], t = trabalham[d].has(c.id);
+      const classe = sit ? sit : (t ? "T" : "F");
+      const rotulo = sit ? ROTULO[sit] : (t ? "T" : "F");
+      html += `<td class="${ds === "seg" ? "semana" : ""}"><button class="celula ${classe}" data-c="${esc(c.id)}" data-d="${d}"
+        ${sit ? "disabled" : ""} title="${esc(c.nome)} · ${br(d)}">${rotulo}</button></td>`;
+    }
+    html += "</tr>";
+  }
+  html += "</tbody><tfoot><tr><td class='nome'>Trabalhando / mínimo</td>";
+  for (const d of ctx.dias) {
+    const ds = diaSemana(d);
+    html += `<td class="${ds === "seg" ? "semana" : ""}">${trabalham[d].size}/${ctx.cobertura[ds]}</td>`;
+  }
+  html += "</tr></tfoot>";
+  $("#tabela-grade").innerHTML = html;
+}
+
+$("#tabela-grade").onclick = (e) => {
+  const b = e.target.closest("button.celula");
+  if (!b || b.disabled) return;
+  const conj = trabalham[b.dataset.d];
+  conj.has(b.dataset.c) ? conj.delete(b.dataset.c) : conj.add(b.dataset.c);
+  marcarAlterada(true);
+  desenharGrade();
+  desenharLista();
+};
+
+$("#salvar").onclick = async () => {
+  const msg = $("#msg-grade");
+  const corpo = { trabalham: Object.fromEntries(Object.entries(trabalham).map(([d, s]) => [d, [...s]])) };
+  try {
+    await api("POST", "/api/escala", corpo);
+    msg.className = "msg ok"; msg.textContent = "Escala salva em saida/escala.json.";
+    await carregar();
+  } catch (err) { msg.className = "msg erro"; msg.textContent = err.message; }
+};
+$("#descartar").onclick = () => { $("#msg-grade").textContent = ""; carregar(); };
+
+carregar();
+</script>
+</body>
+</html>
