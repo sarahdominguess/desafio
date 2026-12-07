@@ -132,6 +132,7 @@
   <section id="grade">
     <div class="cartao">
       <div class="barra">
+        <button class="acao secundaria" id="sugerir" title="Monta a escala inteira respeitando as regras. Nada é salvo até você clicar em Salvar escala.">Sugerir folgas</button>
         <button class="acao" id="salvar">Salvar escala</button>
         <button class="acao secundaria" id="descartar">Descartar alterações</button>
         <span id="pendente" class="pendente"></span>
@@ -395,6 +396,23 @@ $("#salvar").onclick = async () => {
     msg.className = "msg ok"; msg.textContent = "Escala salva em saida/escala.json.";
     await carregar();
   } catch (err) { msg.className = "msg erro"; msg.textContent = err.message; }
+};
+let semente = 0;
+$("#sugerir").onclick = async () => {
+  const msg = $("#msg-grade"), botao = $("#sugerir");
+  if (alterada && !confirm("A sugestão substitui a grade, inclusive as alterações não salvas. Continuar?")) return;
+  botao.disabled = true; botao.textContent = "Sugerindo…";
+  try {
+    const r = await api("POST", "/api/sugerir", { semente: semente++ });
+    for (const d of ctx.dias) trabalham[d] = new Set(r.trabalham[d] || []);
+    marcarAlterada(true);
+    desenharGrade(); desenharLista();
+    await verificarEscala();
+    msg.className = "msg ok";
+    msg.textContent = "Escala sugerida" + (pontos.length ? `, com ${pontos.length} ponto(s) de atenção que não consegui resolver.` : " sem pontos de atenção.")
+      + " Ajuste o que quiser e clique em Salvar escala. Clique de novo em Sugerir folgas para ver outra opção.";
+  } catch (err) { msg.className = "msg erro"; msg.textContent = err.message; }
+  botao.disabled = false; botao.textContent = "Sugerir folgas";
 };
 $("#descartar").onclick = () => { $("#msg-grade").textContent = ""; carregar(); };
 

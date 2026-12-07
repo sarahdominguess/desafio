@@ -8,6 +8,7 @@ from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dados  # noqa: E402
+import sugerir  # noqa: E402
 import verificar  # noqa: E402
 
 PAGINA = Path(__file__).resolve().parent / "web" / "index.html"
@@ -74,6 +75,9 @@ class Handler(BaseHTTPRequestHandler):
                 escala["trabalham"] = self._corpo().get("trabalham", {})
                 return verificar.pontos_de_atencao(escala)
             self._executar(pontos)
+        elif self.path == "/api/sugerir":
+            # Folgas automáticas. Cada semente dá uma sugestão diferente; a tela não salva, o gerente ajusta antes.
+            self._executar(lambda: {"trabalham": sugerir.sugerir(semente=int(self._corpo().get("semente", 0)))})
         else:
             self._responder(404, {"erro": "não encontrado"})
 
