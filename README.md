@@ -40,3 +40,33 @@ A cada mensagem, o prompt vai sozinho para `prompts/claude-code/<data>.md`. Não
 | `dados/` | As lojas, os colaboradores, a cobertura mínima e as férias |
 | `saida/` | A escala que o seu sistema gerar ou salvar |
 | `prompts/` | O histórico dos prompts, preenchido sozinho |
+
+## Como rodar o sistema
+
+Precisa só do Python 3 (sem instalar dependências).
+
+```text
+python app/servidor.py
+```
+
+Abra <http://localhost:8000> no navegador. Para usar outra porta: `python app/servidor.py 8080`.
+
+- **Colaboradores:** cadastra, edita e remove colaboradores, com folga fixa e a marcação de quem não pode ficar
+  sem alguém experiente. A lista mostra, para cada pessoa, as restrições, os dias de trabalho por semana e as folgas.
+- **Grade da escala:** uma linha por colaborador e uma coluna por dia. Clique numa célula para alternar entre
+  trabalho (T) e folga (F). Folga fixa (FX), férias (FÉR) e dias antes da admissão ou depois do desligamento (—)
+  ficam bloqueados. A última linha mostra quantas pessoas trabalham no dia e o mínimo da loja.
+  **Salvar escala** grava em `saida/escala.json`, no formato do `CONTRATO.md`.
+
+Na primeira execução, o cadastro é importado de `dados/colaboradores.csv` para `cadastro/colaboradores.json`,
+já com as datas normalizadas, sem o Kaique duplicado e com as folgas fixas pedidas (Kaique segunda, Tatiane terça,
+Bianca sábado). Depois disso, o sistema usa `cadastro/colaboradores.json`. Para reimportar, apague esse arquivo.
+
+### Testes
+
+```text
+python -m unittest discover tests
+```
+
+Testam a leitura da planilha, a disponibilidade de cada pessoa e o cadastro, e conferem `saida/escala.json` contra
+as regras 1 a 5 do briefing, as folgas fixas e o Lucas nunca sozinho.
