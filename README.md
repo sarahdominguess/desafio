@@ -51,8 +51,10 @@ python app/servidor.py
 
 Abra <http://localhost:8000> no navegador. Para usar outra porta: `python app/servidor.py 8080`.
 
-- **Colaboradores:** cadastra, edita e remove colaboradores, com regime (5x2 ou 4x3), folga fixa, afastamentos
-  (atestado, licença) e a marcação de quem não pode ficar sem alguém experiente. A lista mostra, para cada pessoa, as restrições, os dias de trabalho por semana e as folgas.
+- **Colaboradores:** a lista de quem está cadastrado, com as restrições, os dias de trabalho por semana e as folgas
+  de cada pessoa. Daqui se edita (abre a aba Cadastrar já preenchida) e se remove.
+- **Cadastrar:** o formulário para cadastrar ou editar, com regime (5x2 ou 4x3), folga fixa, afastamentos
+  (atestado, licença) e a marcação de quem não pode ficar sem alguém experiente. Salvar ou cancelar volta para a lista.
 - **Grade da escala:** uma linha por colaborador e uma coluna por dia. Clique numa célula para alternar entre
   trabalho (T) e folga (F). Folga fixa (FX), férias (FÉR), afastamento (AF) e dias antes da admissão ou depois do desligamento (—)
   ficam bloqueados. A última linha mostra quantas pessoas trabalham no dia e o mínimo da loja.

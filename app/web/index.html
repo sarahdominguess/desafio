@@ -80,10 +80,11 @@
 </header>
 <nav>
   <button class="ativa" data-aba="colaboradores">Colaboradores</button>
+  <button data-aba="cadastro">Cadastrar</button>
   <button data-aba="grade">Grade da escala</button>
 </nav>
 <main>
-  <section id="colaboradores" class="ativa">
+  <section id="cadastro">
     <div class="cartao">
       <h2 id="titulo-form">Cadastrar colaborador</h2>
       <form id="form">
@@ -117,8 +118,15 @@
       </form>
       <div id="msg-form" class="msg"></div>
     </div>
+  </section>
+
+  <section id="colaboradores" class="ativa">
     <div class="cartao rolagem">
-      <h2>Colaboradores cadastrados e suas escalas</h2>
+      <div class="barra">
+        <h2 style="margin:0">Colaboradores cadastrados e suas escalas</h2>
+        <button class="acao" id="novo">Cadastrar colaborador</button>
+      </div>
+      <div id="msg-lista" class="msg"></div>
       <table>
         <thead><tr>
           <th>Código</th><th>Nome</th><th>Cargo</th><th>Admissão / desligamento</th><th>Restrições</th>
@@ -233,11 +241,12 @@ function marcarAlterada(v) {
 }
 
 // ---------- abas ----------
-document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
+function abrirAba(aba) {
   document.querySelectorAll("nav button, section").forEach((e) => e.classList.remove("ativa"));
-  b.classList.add("ativa");
-  $("#" + b.dataset.aba).classList.add("ativa");
-});
+  document.querySelector(`nav button[data-aba="${aba}"]`).classList.add("ativa");
+  $("#" + aba).classList.add("ativa");
+}
+document.querySelectorAll("nav button").forEach((b) => b.onclick = () => abrirAba(b.dataset.aba));
 
 // ---------- lista ----------
 function semanas() {
@@ -277,7 +286,7 @@ function desenharLista() {
 
 $("#lista").onclick = async (e) => {
   const editar = e.target.dataset.editar, remover = e.target.dataset.remover;
-  if (editar) preencherForm(ctx.colaboradores.find((c) => c.id === editar));
+  if (editar) { preencherForm(ctx.colaboradores.find((c) => c.id === editar)); abrirAba("cadastro"); }
   if (remover) {
     const c = ctx.colaboradores.find((x) => x.id === remover);
     if (!confirm(`Remover ${c.nome}? Ele(a) também sai da escala salva.`)) return;
@@ -299,7 +308,7 @@ function preencherForm(c) {
   desenharAfastamentos();
   $("#titulo-form").textContent = "Editar " + c.nome;
   $("#cancelar").hidden = false;
-  form.scrollIntoView({ behavior: "smooth" });
+  $("#msg-form").textContent = "";
 }
 function limparForm() {
   form.reset(); form.id.readOnly = false;
@@ -307,7 +316,8 @@ function limparForm() {
   $("#titulo-form").textContent = "Cadastrar colaborador";
   $("#cancelar").hidden = true;
 }
-$("#cancelar").onclick = limparForm;
+$("#cancelar").onclick = () => { limparForm(); abrirAba("colaboradores"); };
+$("#novo").onclick = () => { limparForm(); $("#msg-form").textContent = ""; abrirAba("cadastro"); };
 function desenharAfastamentos() {
   $("#af-lista").innerHTML = afastamentos.map((a, i) =>
     `<span>${esc(a.motivo)}: ${br(a.inicio)} a ${br(a.fim)} <button class="link perigo" type="button" data-af="${i}">×</button></span>`).join("");
@@ -334,9 +344,11 @@ form.onsubmit = async (e) => {
   dadosForm.afastamentos = afastamentos;
   try {
     const c = await api("POST", "/api/colaboradores", dadosForm);
-    msg.className = "msg ok"; msg.textContent = `${c.nome} salvo(a).`;
+    msg.textContent = "";
     limparForm();
     await carregar();
+    $("#msg-lista").className = "msg ok"; $("#msg-lista").textContent = `${c.nome} salvo(a).`;
+    abrirAba("colaboradores");
   } catch (err) { msg.className = "msg erro"; msg.textContent = err.message; }
 };
 
