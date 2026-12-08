@@ -126,6 +126,18 @@
     "afastamentos": []
   },
   {
+    "id": "C0040",
+    "nome": "Marciele",
+    "cargo": "vendedor",
+    "admissao": "2027-03-05",
+    "desligamento": null,
+    "folga_fixa": "dom",
+    "acompanhamento": false,
+    "anotacao": "",
+    "regime": "5x2",
+    "afastamentos": []
+  },
+  {
     "id": "C1203",
     "nome": "Paula Nogueira",
     "cargo": "vendedor",
