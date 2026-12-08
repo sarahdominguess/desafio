@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # para importar test_verificar fora do discover
 import dados  # noqa: E402
 import sugerir  # noqa: E402
 import verificar  # noqa: E402
