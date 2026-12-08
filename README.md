@@ -44,4 +44,21 @@ A cada mensagem, o prompt vai sozinho para `prompts/claude-code/<data>.md`. Não
 
 ## Como rodar o sistema
 
-As instruções para rodar o sistema, a linha de comando e os testes estão no [COMORODAR.md](COMORODAR.md).
+Precisa só do Python 3. Na pasta do repositório:
+
+```text
+python app/servidor.py
+```
+
+Abra <http://localhost:8000> no navegador. Na aba **Grade da escala**, **Sugerir folgas** monta a escala e
+**Salvar escala** grava em `saida/escala.json`.
+
+Outros comandos:
+
+```text
+verificar.cmd saida\escala.json      pontos de atenção da escala, em JSON
+python app/sugerir.py --salvar       sugere a escala e grava em saida/escala.json
+python -m unittest discover tests    roda os testes
+```
+
+O passo a passo, as telas, as regras verificadas e os problemas comuns estão no [COMORODAR.md](COMORODAR.md).
